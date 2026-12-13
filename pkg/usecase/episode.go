@@ -62,27 +62,27 @@ func (u *UsecaseImpl) ListEpisodes(ctx context.Context, req *ListEpisodesRequest
 	g, gctx := errgroup.WithContext(ctx)
 	// 3 本を、同時に呼ぶ
 	g.Go(func() (err error) {
-	ads, err = u.external.ListAds(gctx, episodeIDs)
-	return err
+		ads, err = u.external.ListAds(gctx, episodeIDs)
+		return err
 	})
 	g.Go(func() (err error) {
-	views, err = u.external.ListViews(gctx, episodeIDs)
-	return err
+		views, err = u.external.ListViews(gctx, episodeIDs)
+		return err
 	})
 	g.Go(func() (err error) {
-	recs, err = u.external.ListRecommendations(gctx, episodeIDs)
-	return err
+		recs, err = u.external.ListRecommendations(gctx, episodeIDs)
+		return err
 	})
 	if err := g.Wait(); err != nil { // 3 本とも終わるまで待つ
-	return nil, errcode.New(err)
+		return nil, errcode.New(err)
 	}
 	// 結果を使うのは、Wait のあと
 	external.MergeIntoEpisodes(episodes, ads, views, recs)
 
 
 	go func() {
-	// WithoutCancel: レスポンスを返しても、キャンセルされない
-	_ = u.external.SendViewEvents(context.WithoutCancel(ctx), episodeIDs)
+		// WithoutCancel: レスポンスを返しても、キャンセルされない
+		_ = u.external.SendViewEvents(context.WithoutCancel(ctx), episodeIDs)
 	}()
 
 	resp := &ListEpisodesResponse{
