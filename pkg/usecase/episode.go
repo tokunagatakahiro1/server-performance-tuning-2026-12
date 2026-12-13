@@ -2,6 +2,7 @@ package usecase
 
 import (
 	"context"
+	"golang.org/x/sync/errgroup"
 
 	"github.com/CyberAgentHack/server-performance-tuning-2026-12/pkg/entity"
 	"github.com/CyberAgentHack/server-performance-tuning-2026-12/pkg/errcode"
@@ -41,16 +42,16 @@ func (u *UsecaseImpl) ListEpisodes(ctx context.Context, req *ListEpisodesRequest
 	seasonIDs := make([]string, 0, len(episodes))
 	for _, e := range episodes {
 		seriesIDs = append(seriesIDs, e.SeriesID)
-		if e.SeasonID ! = nil {
+		if e.SeasonID != nil {
 			seasonIDs = append(seasonIDs, *e.SeasonID)
 		}
 	}
 	series, err := u.db.Series.BatchGet(ctx, seriesIDs)
-	if err ! = nil {
+	if err != nil {
 		return nil, errcode.New(err)
 	}
 	seasons, err := u.db.Season.BatchGet(ctx, seasonIDs)
-	if err ! = nil {
+	if err != nil {
 		return nil, errcode.New(err)
 	}
 
@@ -72,7 +73,7 @@ func (u *UsecaseImpl) ListEpisodes(ctx context.Context, req *ListEpisodesRequest
 	recs, err = u.external.ListRecommendations(gctx, episodeIDs)
 	return err
 	})
-	if err := g.Wait(); err ! = nil { // 3 本とも終わるまで待つ
+	if err := g.Wait(); err != nil { // 3 本とも終わるまで待つ
 	return nil, errcode.New(err)
 	}
 	// 結果を使うのは、Wait のあと
