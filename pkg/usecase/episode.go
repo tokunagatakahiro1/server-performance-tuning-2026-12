@@ -37,25 +37,20 @@ func (u *UsecaseImpl) ListEpisodes(ctx context.Context, req *ListEpisodesRequest
 		return nil, errcode.New(err)
 	}
 
-	series := make(entity.SeriesMulti, 0, len(episodes))
-	for i := range episodes {
-		l, err := u.db.Series.Get(ctx, episodes[i].SeriesID)
-		if err != nil {
-			continue
-		}
-		series = append(series, l)
+	seasonIDs := make([]string, 0, len(episodes))
+	for _, e := range episodes {
+	seriesIDs = append(seriesIDs, e.SeriesID)
+	if e.SeasonID ! = nil {
+	seasonIDs = append(seasonIDs, *e.SeasonID)
 	}
-
-	seasons := make(entity.Seasons, 0, len(episodes))
-	for i := range episodes {
-		if episodes[i].SeasonID == nil {
-			continue
-		}
-		l, err := u.db.Season.Get(ctx, *episodes[i].SeasonID)
-		if err != nil {
-			continue
-		}
-		seasons = append(seasons, l)
+	}
+	series, err := u.db.Series.BatchGet(ctx, seriesIDs)
+	if err ! = nil {
+	return nil, errcode.New(err)
+	}
+	seasons, err := u.db.Season.BatchGet(ctx, seasonIDs)
+	if err ! = nil {
+	return nil, errcode.New(err)
 	}
 
 	episodeIDs := episodes.IDs()
@@ -83,13 +78,18 @@ func (u *UsecaseImpl) ListEpisodes(ctx context.Context, req *ListEpisodesRequest
 	external.MergeIntoEpisodes(episodes, ads, views, recs)
 
 
-	_ = u.external.SendViewEvents(ctx, episodeIDs)
+	go func() {
+	// WithoutCancel: レスポンスを返しても、キャンセルされない
+	_ = u.external.SendViewEvents(context.WithoutCancel(ctx), episodeIDs)
+	}()
 
 	resp := &ListEpisodesResponse{
 		Episodes: episodes,
 		Series:   series,
 		Seasons:  seasons,
 	}
+
+
 	sanitizeListEpisodes(resp)
 	return resp, nil
 }
