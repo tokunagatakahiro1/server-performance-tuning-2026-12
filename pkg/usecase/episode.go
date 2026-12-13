@@ -37,6 +37,7 @@ func (u *UsecaseImpl) ListEpisodes(ctx context.Context, req *ListEpisodesRequest
 		return nil, errcode.New(err)
 	}
 
+	seriesIDs := make([]string, 0, len(episodes))
 	seasonIDs := make([]string, 0, len(episodes))
 	for _, e := range episodes {
 	seriesIDs = append(seriesIDs, e.SeriesID)
